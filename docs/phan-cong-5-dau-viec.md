@@ -119,7 +119,9 @@ File `results_template.csv` ở gốc repo giữ nguyên, không ghi số vào.
 | Máy | Người đo | Đo khi nào |
 |---|---|---|
 | **may-a** | Trọng Hùng (Việc 2) | sau khi Việc 1 và `docs/predictions.md` đã merge |
-| **may-b** | Phi Long (Việc 1), dùng script của Việc 2 | sau khi PR `run_work()` của Long và script đo của Hùng đã merge |
+| **may-b** | Anh Tú, dùng script của Việc 2 | sau khi PR `run_work()` của Long và script đo của Hùng đã merge |
+
+**Đổi ngày 30/11/2026:** máy B lúc đầu là máy Ryzen 7 7840H / Fedora 43 của Phi Long. Nhóm trưởng đồng ý thay bằng laptop i7-13620H (10 nhân, 6P + 4E, 16 luồng), Windows 11, VMware Workstation 26.0.1 của Anh Tú; số đo merge ở PR #14, cấu hình ở `results/may-b/vm-config.md`. Hai máy vẫn khác số nhân và kiểu CPU (4 nhân Tiger Lake so với CPU lai Raptor Lake), cùng phần mềm ảo hoá. Dự đoán ở `docs/predictions.md` mục 3 viết cho máy Ryzen, nên không dùng để kiểm máy B.
 
 Hai máy nên **thật sự khác nhau**: khác hãng CPU, khác kiến trúc (x86-64 / arm64), khác số nhân, hoặc khác phần mềm ảo hoá. Mỗi máy phải cấp được **4 vCPU** cho VM. Nếu máy không đủ thì báo nhóm ngay. Máy dự phòng là MacBook M4 Pro (arm64, 12 nhân) của Tuấn Anh, chạy VM Ubuntu 24.04 arm64 trên VMware Fusion.
 
@@ -136,10 +138,10 @@ Trên mỗi máy, chỉ dùng **một** VM và chỉ thay đổi số vCPU. Mỗ
 
 | Việc | Người | Làm gì | File sở hữu | Bắt đầu khi |
 |---|---|---|---|---|
-| 1 | Hoàng Phi Long (`longquawns`) | viết `run_work()` đa luồng và kiểm checksum; sau đó đo máy B | `matmul.c`, `results/may-b/raw/`, `results/may-b/vm-config.md` | ngay |
+| 1 | Hoàng Phi Long (`longquawns`) | viết `run_work()` đa luồng và kiểm checksum (máy B do Anh Tú đo, xem mục 2.7) | `matmul.c` | ngay |
 | 2 | Lưu Trọng Hùng (`Hungluu1702`) | viết script đo, dựng VM, đo máy A | `scripts/run_experiments.sh`, `results/may-a/raw/`, `results/may-a/vm-config.md` | viết script ngay; đo khi Việc 1 và `docs/predictions.md` đã merge |
 | 3 | Hoàng Đình Vĩnh Khang (`ggg-maker-pixel`) | tính trung vị, speedup, vẽ biểu đồ | `scripts/summarize.py`, `scripts/plot.py`, `results/*/results.csv`, các file `.png` trong `results/` | viết script ngay; chạy với số thật khi số đo đã merge |
-| 4 | Huỳnh Lương Anh Tú (`AnhTu97ccmk`) | viết dự đoán và trả lời thảo luận | `docs/predictions.md`, `docs/discussion.md` | dự đoán: ngay; thảo luận: khi đã có biểu đồ |
+| 4 | Huỳnh Lương Anh Tú (`AnhTu97ccmk`) | viết dự đoán và trả lời thảo luận; đo máy B | `docs/predictions.md`, `docs/discussion.md`, `results/may-b/raw/`, `results/may-b/vm-config.md` | dự đoán: ngay; thảo luận: khi đã có biểu đồ |
 | 5 | Phạm Tuấn Anh (`EigenKai`) | review, merge, slide, kịch bản demo, tổ chức tập demo | `README.md`, `docs/demo.md`, slide | suốt quá trình |
 
 Hướng dẫn từng bước cho mỗi người nằm trong `docs/huong-dan/`.
