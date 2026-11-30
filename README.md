@@ -4,6 +4,8 @@ Group exercise for CO2018 Operating Systems Lab (Lab 4). A C program reads backg
 
 Task split, shared conventions, data structures, and the logical-time model are documented in [`docs/phan-cong-5-dau-viec.md`](docs/phan-cong-5-dau-viec.md). Read Section 2 of that document before editing any code.
 
+Step-by-step guide for each member, including how to create branches and pull requests: [`docs/huong-dan/`](docs/huong-dan/00-quy-trinh-git-va-pr.md).
+
 ## Build
 
 Requires a C compiler with POSIX threads (`gcc` or `clang`) and `make`:

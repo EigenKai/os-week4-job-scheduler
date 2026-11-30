@@ -304,7 +304,7 @@ Bắt đầu được ngay từ đầu: `reference_sim.py` không phụ thuộc 
 
 ## 4. Repo và quy trình
 
-Repo: https://github.com/EigenKai/os-week4-job-scheduler (public, repo cá nhân của Tuấn Anh). Quy trình như Week 3, luật đầy đủ ở `AGENTS.md`:
+Repo: https://github.com/EigenKai/os-week4-job-scheduler (public, repo cá nhân của Tuấn Anh). Quy trình như Week 3, luật đầy đủ ở `AGENTS.md`. Hướng dẫn từng bước cho mỗi người (cài đặt, branch, PR, thứ tự làm việc của mình) ở [`docs/huong-dan/`](huong-dan/00-quy-trinh-git-va-pr.md):
 
 1. `git switch main && git pull`, rồi `git switch -c task<N>-<chủ-đề>` (ví dụ `task2-worker-pool`).
 2. Commit trên branch đó, `git push -u origin HEAD`.

@@ -35,7 +35,7 @@ Open questions: <anything Tuấn Anh needs to decide, or "none">
 
 ## Other rules
 
-- **Touch only the files your task owns** (see the table in `README.md`). If a change to another task's file is needed, say so in the PR instead of editing it. The one exception is Task 1's first PR, which creates stub versions of every `src/*.c` file so that `make` links from day one; each owner then replaces their own stub.
+- **Touch only the files your task owns** (see the table in `README.md`). If a change to another task's file is needed, say so in the PR instead of editing it. The one exception is Task 1's first PR, which creates stub versions of every `src/*.c` file and of `tests/test_scheduler.c` so that `make` and `make test` work from day one; each owner then replaces their own stub.
 - **Follow section 2 of `docs/phan-cong-5-dau-viec.md` exactly**: command line, `common.h` types and function signatures, the time model, tie-breaking rules, log and summary format, and the three workloads. To change any of it, open a PR that edits that document first.
 - **Never** force-push, rewrite history on `main`, delete branches that belong to others, or commit build outputs (`scheduler`, `scheduler_tsan`, `tests/test_scheduler`, `*.o`).
 - **Do not invent measurements.** Every number in `results/` and in the report must come from a real run of `./scheduler`.
