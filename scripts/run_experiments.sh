@@ -18,7 +18,7 @@ case "$may" in
 esac
 N="${2:-1536}"
 case "$N" in
-  ''|*[!0-9]*) echo "error: N must be a positive integer, got '$N'" >&2; exit 1 ;;
+  ''|0*|*[!0-9]*) echo "error: N must be a positive integer, got '$N'" >&2; exit 1 ;;
 esac
 
 # 2. vCPU count: the assignment only uses 1, 2 and 4
