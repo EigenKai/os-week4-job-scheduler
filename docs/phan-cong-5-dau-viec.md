@@ -100,7 +100,8 @@ involuntary_switches=7
 | `results/compare_machines.png` | Việc 3, sinh bằng script | speedup theo số thread, gồm ba ô cho 1, 2, 4 vCPU; trong mỗi ô có hai đường là máy A và máy B |
 | `docs/predictions.md` | Việc 4 | dự đoán; phải **merge trước khi có số đo** |
 | `docs/discussion.md` | Việc 4 | trả lời 4 câu thảo luận của đề và thêm một phần so sánh hai máy |
-| `docs/demo.md`, slide | Việc 5 | kịch bản demo |
+| `docs/report/latex/` | Việc 5 | báo cáo LaTeX theo template HCMUT (như Week 3), xuất `main.pdf` |
+| `docs/demo.md` | Việc 5 | kịch bản demo |
 
 File `results_template.csv` ở gốc repo giữ nguyên, không ghi số vào.
 
@@ -129,7 +130,7 @@ Trên mỗi máy, chỉ dùng **một** VM và chỉ thay đổi số vCPU. Mỗ
 
 ### 2.8 Luật về số đo
 
-- Mọi con số trong `results/`, `docs/discussion.md` và slide phải lấy từ lần chạy thật.
+- Mọi con số trong `results/`, `docs/discussion.md` và báo cáo phải lấy từ lần chạy thật.
 - Không bịa số, không sửa tay số đo, không chạy lại riêng lần nào "xấu" để giữ lần "đẹp".
 - Cần đo lại thì đo lại **cả 3 lần** của cấu hình đó, và ghi lý do vào `vm-config.md` của máy đó.
 - Đề mục 6 nói rõ: tốc độ khác nhau giữa các nhóm hay giữa các máy là bình thường, vì *"A guest vCPU is not necessarily a dedicated physical core."* Khi giải thích phải tách rõ điều số đo đã chứng minh với điều chỉ là giả thuyết chưa kiểm chứng.
@@ -142,7 +143,7 @@ Trên mỗi máy, chỉ dùng **một** VM và chỉ thay đổi số vCPU. Mỗ
 | 2 | Lưu Trọng Hùng (`Hungluu1702`) | viết script đo, dựng VM, đo máy A | `scripts/run_experiments.sh`, `results/may-a/raw/`, `results/may-a/vm-config.md` | viết script ngay; đo khi Việc 1 và `docs/predictions.md` đã merge |
 | 3 | Hoàng Đình Vĩnh Khang (`ggg-maker-pixel`) | tính trung vị, speedup, vẽ biểu đồ | `scripts/summarize.py`, `scripts/plot.py`, `results/*/results.csv`, các file `.png` trong `results/` | viết script ngay; chạy với số thật khi số đo đã merge |
 | 4 | Huỳnh Lương Anh Tú (`AnhTu97ccmk`) | viết dự đoán và trả lời thảo luận; đo máy B | `docs/predictions.md`, `docs/discussion.md`, `results/may-b/raw/`, `results/may-b/vm-config.md` | dự đoán: ngay; thảo luận: khi đã có biểu đồ |
-| 5 | Phạm Tuấn Anh (`EigenKai`) | review, merge, slide, kịch bản demo, tổ chức tập demo | `README.md`, `docs/demo.md`, slide | suốt quá trình |
+| 5 | Phạm Tuấn Anh (`EigenKai`) | review, merge, báo cáo LaTeX template HCMUT, kịch bản demo, tổ chức tập demo | `README.md`, `docs/demo.md`, `docs/report/` | suốt quá trình |
 
 Hướng dẫn từng bước cho mỗi người nằm trong `docs/huong-dan/`.
 
