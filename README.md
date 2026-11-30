@@ -4,8 +4,6 @@ Group exercise for the CO2018 Operating Systems Lab (Lab 4). A CPU-bound matrix 
 
 The assignment was changed on 30 November 2026. The earlier job-scheduler assignment is kept at the tag `job-scheduler-final`.
 
-- Task split and shared conventions: [`docs/phan-cong-5-dau-viec.md`](docs/phan-cong-5-dau-viec.md)
-- Step-by-step guide for each member: [`docs/huong-dan/`](docs/huong-dan/00-quy-trinh-git-va-pr.md)
 - Original starter README: [`docs/starter-README.md`](docs/starter-README.md)
 
 ## Build and run (Ubuntu)
@@ -30,6 +28,4 @@ Arguments: matrix size N (1–4096) and number of computing threads (1–32, at 
 | `scripts/summarize.py`, `scripts/plot.py` | medians, speedup, graphs | Task 3 |
 | `results/compare_machines.png` | speedup of the two hosts side by side | Task 3 |
 | `docs/predictions.md`, `docs/discussion.md` | predictions made before measuring; answers to the discussion questions | Task 4 |
-| `docs/demo.md` | demonstration plan | Task 5 |
-
-Rules for every contributor, human or AI: [`AGENTS.md`](AGENTS.md).
+| `docs/report/latex/` | LaTeX report (`main.tex`) and compiled `main.pdf` | Task 5 |

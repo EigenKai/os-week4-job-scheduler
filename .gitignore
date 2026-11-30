@@ -2,7 +2,7 @@
 matmul
 *.o
 
-# Trial measurements that must not be committed (see docs/huong-dan/viec-3-vinh-khang.md)
+# Trial measurements that must not be committed
 results/thu/
 
 # OS / Google Drive junk
