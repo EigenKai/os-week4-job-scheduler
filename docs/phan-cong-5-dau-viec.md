@@ -235,6 +235,16 @@ Một kết quả đáng đưa vào phần thảo luận: ở workload B, Aging 
 
 Theo đúng gợi ý ở mục 17 của đề, chỉ cân lại cho đều: phần chính sách quá nhẹ nên Việc 3 nhận thêm Aging và unit test; phần tính chỉ số nhận thêm việc kiểm tra chéo. **Việc 5 giao cho Tuấn Anh**, kèm review và merge mọi PR. Bốn người còn lại tự chọn Việc 1–4, mỗi người một việc.
 
+Nhận việc ngày 30/11/2026:
+
+| Việc | Người làm | GitHub |
+|---|---|---|
+| 1 | Hoàng Phi Long | `longquawns` |
+| 2 | Lưu Trọng Hùng | `Hungluu1702` |
+| 3 | Hoàng Đình Vĩnh Khang | `ggg-maker-pixel` |
+| 4 | Huỳnh Lương Anh Tú | `AnhTu97ccmk` |
+| 5 | Phạm Tuấn Anh | `EigenKai` |
+
 Ngoài code, mỗi người viết **nửa trang tới một trang** cho báo cáo về phần mình, bằng tiếng Anh, nộp bằng PR file `docs/report/task<N>-*.md`. Việc 5 ghép các đoạn này vào LaTeX. Đề có yêu cầu ai cũng hiểu cả hệ thống, nên trước khi nộp, mỗi người đọc toàn bộ `src/`.
 
 ### Việc 1: `common.h`, CSV parser, workload, Makefile, README
