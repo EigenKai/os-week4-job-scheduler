@@ -10,7 +10,7 @@ Mọi người đọc file này trước, sau đó đọc [`../phan-cong-5-dau-v
 | 2 | Lưu Trọng Hùng (`Hungluu1702`) | [`viec-2-trong-hung.md`](viec-2-trong-hung.md) |
 | 3 | Hoàng Đình Vĩnh Khang (`ggg-maker-pixel`) | [`viec-3-vinh-khang.md`](viec-3-vinh-khang.md) |
 | 4 | Huỳnh Lương Anh Tú (`AnhTu97ccmk`) | [`viec-4-anh-tu.md`](viec-4-anh-tu.md) |
-| 5 | Phạm Tuấn Anh (`EigenKai`) | review, merge, slide, demo |
+| 5 | Phạm Tuấn Anh (`EigenKai`) | review, merge, báo cáo LaTeX, demo |
 
 Giao ước chung (phần không được sửa, checksum, tên file, cách tính trung vị và speedup) nằm ở **mục 2 của bản phân công**. File hướng dẫn chỉ nói *làm theo thứ tự nào*. Hai file nói khác nhau thì mục 2 đúng; mục 2 nói khác đề thì đề đúng.
 
@@ -127,7 +127,7 @@ Nếu conflict nằm trong file **không phải của bạn** thì đừng tự 
 
 - **Chỉ sửa file mình sở hữu** (bảng ở mục 3 của bản phân công). Cần đổi file của người khác thì ghi vào phần *Open questions* của PR hoặc nhắn nhóm.
 - **Không sửa phần đề cấm sửa** (mục 2.1 của bản phân công): phần sinh ma trận, `multiply_rows()`, checksum, phần đo thời gian, `Makefile`.
-- **Không bịa số đo.** Mọi con số trong PR, trong `results/`, trong phần thảo luận và slide phải từ lần chạy thật.
+- **Không bịa số đo.** Mọi con số trong PR, trong `results/`, trong phần thảo luận và báo cáo phải từ lần chạy thật.
 - **Không force-push** (`git push -f`), không xoá branch của người khác, không viết lại lịch sử `main`.
 - Dùng AI (Claude Code, Copilot, Cursor, Gemini, Codex...) cũng được, nhưng phải để nó theo `AGENTS.md`: không tự commit lên `main`, không tự merge. Code do AI viết thì bạn vẫn phải hiểu từng dòng, vì **40/100 điểm là hỏi riêng từng người** về code và về hệ điều hành.
 
