@@ -4,6 +4,8 @@ Group exercise for CO2018 Operating Systems Lab (Lab 4). A C program reads backg
 
 Task split, shared conventions and the time model: [`docs/phan-cong-5-dau-viec.md`](docs/phan-cong-5-dau-viec.md). Read section 2 of that file before writing code.
 
+Step-by-step guide for each member, including how to create branches and pull requests: [`docs/huong-dan/`](docs/huong-dan/00-quy-trinh-git-va-pr.md).
+
 ## Layout
 
 | Path | Owner | Content |
