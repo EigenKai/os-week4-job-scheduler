@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
 #include <inttypes.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,20 +31,65 @@ static void multiply_rows(const problem_t *p, size_t first, size_t last)
     }
 }
 
-/* TODO: Extend this function to use POSIX threads.
- * Reuse multiply_rows(). Each thread must own a disjoint row range.
- * Wait until all threads finish before returning.
- * Return 0 on success or nonzero on failure.
- * The starter runs sequentially when workers == 1.
- */
+enum { MAX_WORKERS = 32 };
+
+typedef struct {
+    const problem_t *p;
+    size_t first;
+    size_t last;
+} worker_arg_t;
+
+static void *worker(void *arg)
+{
+    const worker_arg_t *w = arg;
+    multiply_rows(w->p, w->first, w->last);
+    return NULL;
+}
+
+/* Split matrix rows across `workers` pthreads and wait for all to finish. */
 static int run_work(const problem_t *p, size_t workers)
 {
-    if (workers != 1) {
-        fprintf(stderr, "Multi-threaded execution is not implemented yet.\n");
+    if (workers == 0 || workers > MAX_WORKERS) {
+        fprintf(stderr, "Invalid thread count: %zu\n", workers);
         return -1;
     }
-    multiply_rows(p, 0, p->n);
-    return 0;
+    if (workers == 1) {
+        multiply_rows(p, 0, p->n);
+        return 0;
+    }
+
+    pthread_t tids[MAX_WORKERS];
+    worker_arg_t args[MAX_WORKERS];
+    const size_t base = p->n / workers;
+    const size_t extra = p->n % workers;
+    size_t next = 0;
+
+    for (size_t i = 0; i < workers; ++i) {
+        const size_t rows = base + (i < extra ? 1 : 0);
+        args[i] = (worker_arg_t){ .p = p, .first = next, .last = next + rows };
+        next += rows;
+
+        int err = pthread_create(&tids[i], NULL, worker, &args[i]);
+        if (err != 0) {
+            fprintf(stderr, "pthread_create: %s\n", strerror(err));
+            for (size_t j = 0; j < i; ++j) {
+                int jerr = pthread_join(tids[j], NULL);
+                if (jerr != 0)
+                    fprintf(stderr, "pthread_join: %s\n", strerror(jerr));
+            }
+            return -1;
+        }
+    }
+
+    int status = 0;
+    for (size_t i = 0; i < workers; ++i) {
+        int err = pthread_join(tids[i], NULL);
+        if (err != 0) {
+            fprintf(stderr, "pthread_join: %s\n", strerror(err));
+            status = -1;
+        }
+    }
+    return status;
 }
 
 /* Provided input, timing and result checks. */
