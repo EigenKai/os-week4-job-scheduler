@@ -6,7 +6,9 @@
 #define TIME_UNIT_US   100000    /* Option 2: 1 time unit = 0.1 s */
 #define MAX_JOBS       256
 #define MAX_WORKERS    64
+#ifndef AGING_INTERVAL
 #define AGING_INTERVAL 2         /* every 2 ticks waiting lowers effective priority by 1 */
+#endif
 
 typedef enum {
     JOB_WAITING,
