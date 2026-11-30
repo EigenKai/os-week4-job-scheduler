@@ -1,0 +1,24 @@
+# Build outputs
+scheduler
+scheduler_tsan
+tests/test_scheduler
+*.o
+
+# OS / Google Drive junk
+.DS_Store
+Icon?
+.tmp.driveupload/
+
+# Python
+*.pyc
+
+# LaTeX build files
+docs/report/latex/*.aux
+docs/report/latex/*.log
+docs/report/latex/*.toc
+docs/report/latex/*.lof
+docs/report/latex/*.lot
+docs/report/latex/*.out
+docs/report/latex/*.fls
+docs/report/latex/*.fdb_latexmk
+docs/report/latex/*.synctex.gz
