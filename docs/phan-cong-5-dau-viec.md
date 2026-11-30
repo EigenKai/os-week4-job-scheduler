@@ -111,7 +111,7 @@ void print_summary(const char *csv_path, policy_t policy, const job_t *jobs, int
 
 Đây là phần đề bỏ ngỏ. Nhóm chốt như sau để kết quả **lặp lại y hệt giữa các lần chạy** và so được với bộ mô phỏng Python. Ý chính: **thời gian ghi vào job là thời gian logic (số nguyên)**; đồng hồ thật chỉ dùng để ngủ cho đúng nhịp và để biết worker đang rảnh bị đánh thức ở tick nào.
 
-1. **Đồng hồ.** `t0` lấy bằng `clock_gettime(CLOCK_MONOTONIC)` lúc bắt đầu. `sim_now()` = (thời gian thật − `t0`) / 0,1 s, **làm tròn tới số nguyên gần nhất**. Có thêm hàm `sleep_until_tick(int tick)`: gọi `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, …)` để ngủ tới **mốc tuyệt đối** `t0 + tick × 0,1 s`, gọi lại khi bị ngắt (`EINTR`).
+1. **Đồng hồ.** `t0` lấy bằng `clock_gettime(CLOCK_MONOTONIC)` lúc bắt đầu. `sim_now()` = (thời gian thật − `t0`) / 0,1 s, **làm tròn tới số nguyên gần nhất**. Có thêm hàm `sleep_until_tick(int tick)` ngủ tới **mốc tuyệt đối** `t0 + tick × 0,1 s`: lặp `clock_gettime(CLOCK_MONOTONIC)` → tính phần còn lại tới mốc → `nanosleep` phần đó, cho tới khi đã qua mốc (lặp lại cũng xử lý luôn trường hợp bị ngắt bởi `EINTR`). Không dùng `clock_nanosleep(…, TIMER_ABSTIME, …)` vì macOS không có hàm này, mà có người sẽ biên dịch thử trên Mac.
 2. **Không dùng `usleep` tương đối.** `usleep(runtime × 100000)` của Option 2 chỉ hứa ngủ *ít nhất* chừng đó. Mỗi lần trễ vài trăm µs tới vài ms; một worker chạy liền 20 job ngắn sẽ dồn trễ qua nửa đơn vị (50 ms), và tick làm tròn bị lệch. Ngủ tới mốc tuyệt đối thì trễ không dồn lại. Tỉ lệ vẫn đúng Option 2 (1 đơn vị = 0,1 s); báo cáo ghi một câu giải thích chỗ khác đề này.
 3. **Tick hiện tại của mỗi worker (`now`) lấy theo logic, mỗi lần giữ khoá chỉ lấy một lần:**
    - Worker vừa xong job: `now = job->finish_time`. Không đọc đồng hồ.
@@ -241,7 +241,7 @@ Ngoài code, mỗi người viết **nửa trang tới một trang** cho báo c�
 
 Nằm trên đường găng: `common.h` và `Makefile` phải có **trước tiên** thì các việc khác mới ghép vào được.
 
-1. `src/common.h` theo đúng mục 2.3, cùng `Makefile` (đích đầu tiên là `all`; thêm `clean` và `test`, đích `test` dựng và chạy `tests/test_scheduler`; cờ `-Wall -Wextra -O2 -pthread`). PR này merge đầu tiên.
+1. `src/common.h` theo đúng mục 2.3, **stub** cho bốn file `.c` của người khác (`worker_pool.c`, `main.c`, `scheduler.c`, `metrics.c`: mỗi hàm chỉ có thân rỗng hoặc trả giá trị mặc định, `main` in một dòng rồi thoát), cùng `Makefile` (đích đầu tiên là `all`; thêm `clean` và `test`, đích `test` dựng và chạy `tests/test_scheduler`; cờ `-Wall -Wextra -O2 -pthread`). PR này merge đầu tiên; từ đó `make` luôn dựng được, và mỗi người thay stub trong file của mình bằng code thật.
 2. `src/csv_parser.c`: bắt buộc có dòng header; mỗi dòng đúng 6 cột. Báo lỗi kèm số dòng khi: thiếu cột, số không hợp lệ, `job_id` trùng, `arrival_time < 0`, `estimated_runtime < 1`, `priority < 0`, chuỗi dài quá cỡ trường, hoặc quá `MAX_JOBS` job. Bỏ qua dòng trống và `\r` cuối dòng (file soạn trên Windows). Trả mảng đã sắp theo `(arrival_time, job_id)`.
 3. `workloads/sample.csv` và ba workload theo đúng mục 2.8. Thêm thư mục `workloads/bad/` gồm vài CSV hỏng (mỗi file một lỗi) để thử parser.
 4. `README.md`: cách build, cách chạy, mô tả ba workload, cách chạy `check.sh` và `run_all.sh`, bảng ai sở hữu file nào.
