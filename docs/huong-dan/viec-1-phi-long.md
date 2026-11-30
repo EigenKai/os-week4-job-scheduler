@@ -1,145 +1,82 @@
-# Việc 1 (Hoàng Phi Long): `common.h`, CSV parser, workload, Makefile, README
+# Việc 1 (Hoàng Phi Long): `run_work()` đa luồng, rồi đo máy B
 
-Đọc trước: [`00-quy-trinh-git-va-pr.md`](00-quy-trinh-git-va-pr.md) (cách tạo branch và PR) và mục 2 của [`../phan-cong-5-dau-viec.md`](../phan-cong-5-dau-viec.md) (giao ước).
+Đọc trước: [`00-quy-trinh-git-va-pr.md`](00-quy-trinh-git-va-pr.md), mục 1–2 của [`../phan-cong-5-dau-viec.md`](../phan-cong-5-dau-viec.md), và mục 3 của đề (*Implementation requirements*).
 
-**Việc của bạn nằm trên đường găng:** ba người kia chưa ghép được gì cho tới khi PR 1 dưới đây được merge. Làm PR 1 trước tiên, càng sớm càng tốt.
+File bạn sở hữu: `matmul.c` (chỉ trong phạm vi mục 2.1), `results/may-b/`.
 
-File bạn sở hữu: `src/common.h`, `src/csv_parser.c`, `workloads/`, `Makefile`, `README.md`. Riêng PR 1 bạn được tạo thêm bản tạm cho `src/main.c`, `src/worker_pool.c`, `src/scheduler.c`, `src/metrics.c`, `tests/test_scheduler.c`; sau PR đó, các file này thuộc về người khác.
+Việc của bạn **chặn đường** Việc 2: chưa có `run_work()` thì không ai đo được 2, 4, 8 thread. Làm PR 1 trước tiên.
 
-## PR 1: khung để `make` chạy được (branch `task1-skeleton`)
-
-```bash
-git switch main && git pull && git switch -c task1-skeleton
-```
-
-### `src/common.h`
-
-Chép đúng mục 2.3, thêm mấy điểm sau:
-
-- Include guard (`#ifndef COMMON_H` / `#define COMMON_H` / `#endif`) và `#include <pthread.h>`.
-- Bọc `AGING_INTERVAL` để Việc 3 thử giá trị khác bằng cờ biên dịch mà không sửa file:
-
-  ```c
-  #ifndef AGING_INTERVAL
-  #define AGING_INTERVAL 2
-  #endif
-  ```
-
-- Đủ khai báo hàm của cả bốn nhóm ở mục 2.3, đúng từng chữ ký (gồm tham số `int now` của `scheduler_get_next_job` và `dispatcher_assign_job`).
-
-### Bản tạm (stub)
-
-Mỗi hàm trong `common.h` phải có thân ở đúng file của nó, để link được. Thân chỉ trả giá trị mặc định. Vì `-Wextra` cảnh báo tham số không dùng, mỗi tham số ghi `(void)tên;`:
-
-```c
-/* src/scheduler.c — STUB, Việc 3 sẽ thay */
-#include "common.h"
-
-void ready_queue_push(job_t *job) { (void)job; }
-int  ready_queue_size(void) { return 0; }
-job_t *scheduler_get_next_job(policy_t policy, int now) { (void)policy; (void)now; return NULL; }
-int  parse_policy(const char *s, policy_t *out) { (void)s; (void)out; return -1; }
-const char *policy_name(policy_t p) { (void)p; return "?"; }
-```
-
-Làm tương tự cho:
-
-- `src/worker_pool.c`: `sim_now` trả 0; `sleep_until_tick`, `dispatcher_assign_job`, `run_simulation` thân rỗng; `worker_loop` trả `NULL`.
-- `src/metrics.c`: `print_summary` thân rỗng.
-- `src/main.c`: `int main(void) { puts("scheduler: not implemented yet"); return 0; }` (nhớ `#include <stdio.h>`).
-- `src/csv_parser.c`: tạm thời `load_jobs` trả `-1` (PR 2 mới viết thật).
-- `tests/test_scheduler.c`: `#include "../src/common.h"` và một `main` in `"no tests yet"` rồi trả 0.
-
-### `Makefile`
-
-```make
-CC     = gcc
-CFLAGS = -Wall -Wextra -O2 -pthread
-SRC    = $(wildcard src/*.c)
-
-all: scheduler
-
-scheduler: $(SRC) src/common.h
-	$(CC) $(CFLAGS) $(SRC) -o $@
-
-tests/test_scheduler: tests/test_scheduler.c src/scheduler.c src/common.h
-	$(CC) $(CFLAGS) tests/test_scheduler.c src/scheduler.c -o $@
-
-test: tests/test_scheduler
-	./tests/test_scheduler
-
-clean:
-	rm -f scheduler scheduler_tsan tests/test_scheduler
-
-.PHONY: all test clean
-```
-
-Dòng lệnh dưới mỗi đích phải thụt bằng **Tab**, không phải dấu cách. Đích `test` chỉ link `scheduler.c` để unit test của Việc 3 không cần thread.
-
-### `workloads/sample.csv`
-
-Chép nguyên 6 job ở mục 6 của đề, có dòng header:
-
-```
-job_id,seller_id,arrival_time,estimated_runtime,priority,job_type
-```
-
-### Kiểm rồi mở PR
+## PR 1: `run_work()` bằng pthread (branch `task1-pthreads`)
 
 ```bash
-make clean && make     # không warning
-./scheduler            # in "scheduler: not implemented yet"
-make test              # in "no tests yet"
+git switch main && git pull && git switch -c task1-pthreads
 ```
 
-Mở PR `chore: add common header, stubs, Makefile and sample workload`, ghi rõ trong body rằng các file stub sẽ do Việc 2/3/4 thay. Nhắn nhóm khi PR này đã merge để mọi người `git pull`.
+Chỉ sửa phần từ chú thích `/* TODO ...` tới hết `run_work()`. Thêm `#include <pthread.h>` ở đầu file. Không sửa dòng nào khác (đề cấm, xem mục 2.1).
 
-## PR 2: CSV parser (branch `task1-csv-parser`)
+### Thiết kế
 
-`src/csv_parser.c`, hàm `int load_jobs(const char *path, job_t *jobs, int max_jobs)`:
+1. **Struct tham số** cho mỗi thread: `const problem_t *p;` cùng `size_t first, last;` (dải hàng `[first, last)`). Phải có `const` vì `run_work()` nhận `const problem_t *`; thiếu `const` thì gcc cảnh báo *discards 'const' qualifier*.
+2. **Hàm worker** `static void *worker(void *arg)`: ép `arg` về struct, gọi `multiply_rows(p, first, last)`, trả `NULL`. Worker không được tự cấp phát hay in gì.
+3. **Chia hàng**, đúng cả khi N không chia hết cho số thread:
 
-1. Mở file bằng `fopen`; lỗi thì in `error: cannot open <path>` ra `stderr`, trả `-1`.
-2. Đọc từng dòng bằng `fgets`, đếm số dòng (dòng 1 là header). Cắt `\n` và `\r` cuối dòng (file soạn trên Windows có `\r\n`). Dòng trống thì bỏ qua.
-3. Dòng 1 phải đúng là header ở trên; khác thì báo lỗi.
-4. Tách đúng **6 cột** bằng dấu phẩy. Đừng dùng `strtok`: nó gộp hai dấu phẩy liền nhau, nên dòng thiếu một cột như `1,A,,5,2,report` lọt qua. Tự đếm dấu phẩy hoặc dùng `strchr` lần lượt.
-5. Số đọc bằng `strtol` kèm kiểm `endptr`: chuỗi rỗng, `12abc`, `1.5` đều là lỗi.
-6. Báo lỗi (ra `stderr`, dạng `error: <path>:<số dòng>: <lý do>`, rồi trả `-1`) khi: sai số cột, số không hợp lệ, `job_id` trùng, `arrival_time < 0`, `estimated_runtime < 1`, `priority < 0`, `seller_id` dài ≥ 32 ký tự hoặc `job_type` dài ≥ 64 ký tự, quá `max_jobs` job, hoặc file không có job nào.
-7. Khởi tạo từng job: `start_time = finish_time = -1`, `status = JOB_WAITING`, `worker_id = -1`.
-8. Sắp mảng theo `(arrival_time, job_id)` bằng `qsort` rồi trả số job.
+   ```
+   base  = n / workers        // số hàng tối thiểu mỗi thread nhận
+   extra = n % workers        // số thread được nhận thêm 1 hàng
+   thread t nhận base + (t < extra ? 1 : 0) hàng, bắt đầu ngay sau hàng cuối của thread t-1
+   ```
 
-Thêm `workloads/bad/`, mỗi file **một lỗi**, tên nói lên lỗi: `missing-column.csv`, `bad-number.csv`, `duplicate-id.csv`, `negative-arrival.csv`, `zero-runtime.csv`, `negative-priority.csv`, `no-header.csv`, `too-long-type.csv`, `header-only.csv` (có header, không có job).
+   Ví dụ N = 65, 4 thread: 17, 16, 16, 16 hàng, tức `[0,17) [17,33) [33,49) [49,65)`. Thread cuối luôn kết thúc đúng ở `n`. Không có hàng nào bị bỏ sót hay bị hai thread cùng làm.
+4. **`run_work()`**:
+   - `workers == 1`: gọi thẳng `multiply_rows(p, 0, p->n)` như bản gốc. Đề cho phép thread chính tự tính trong trường hợp này.
+   - `workers > 1`: tạo **đúng `workers` thread tính toán** bằng `pthread_create`; thread chính chỉ chờ chứ không tự nhân phần nào. Đề tính `THREADS` là số thread tính toán. Sau đó `pthread_join` **mọi** thread rồi mới `return 0`.
+   - `main()` đã giới hạn `workers` trong khoảng 1–32 (`parse_size(argv[2], 1, 32, ...)`), nên mảng `pthread_t` và mảng struct cỡ 32 khai báo trong hàm là đủ.
+5. **Kiểm mã trả về.** `pthread_create` trả số lỗi chứ không đặt `errno`. Nếu thread thứ k tạo hỏng: `join` các thread đã tạo, in lỗi ra `stderr` bằng `strerror(err)`, rồi `return -1`. Khi đó `main()` sẽ bỏ qua phần in kết quả và thoát với mã 1. `pthread_join` cũng kiểm như vậy.
 
-Kiểm: tạm sửa `main` của bạn **ở máy mình** (không commit) để gọi `load_jobs` và in số job, hoặc viết một file test nhỏ ngoài repo. Với mỗi file trong `bad/`, ghi vào PR dòng lỗi nó in ra. Khi Việc 2 đã merge `main.c` thật thì kiểm lại bằng `./scheduler workloads/bad/<file> fifo 2` (phải in lỗi kèm số dòng và trả mã 1: `echo $?`).
+Mỗi thread cần **struct riêng**, giữ sống tới khi `join`. Không dùng chung một biến rồi sửa trong vòng lặp: thread có thể chưa đọc kịp thì giá trị đã bị đổi.
 
-## PR 3: ba workload (branch `task1-workloads`)
-
-`workloads/workload_a.csv`, `workload_b.csv`, `workload_c.csv`, mỗi file 20 job, chép **đúng từng số** ở mục 2.8 (`job_id:arrival/runtime/priority`). Workload C: job 9–20 đều runtime 4, priority 1, arrival lần lượt 1, 2, …, 12. Bạn tự chọn `seller_id` (A–D) và `job_type` (lấy từ danh sách trong đề).
-
-Kiểm chép đúng bằng một lệnh, so với chuỗi trong mục 2.8:
+### Tự kiểm (trong VM Ubuntu)
 
 ```bash
-tail -n +2 workloads/workload_a.csv | awk -F, '{printf "%s:%s/%s/%s ", $1,$3,$4,$5} END{print ""}'
+make clean && make                                   # không warning
+for t in 1 2 3 4 5 8 16 32; do ./matmul 65 $t | grep checksum; done
+# cả 8 dòng phải là checksum=09284bcb8d0d3932
+
+./matmul 1 1 && ./matmul 7 7                         # N nhỏ, mỗi thread 1 hàng
+./matmul 4 8; echo "rc=$?"                           # threads > N: main báo usage, rc=1
+for t in 1 2 4 8; do ./matmul 1536 $t; done          # checksum=b93dafc2091a2325 cho cả 4
 ```
 
-Dán output của lệnh này cho cả ba file vào phần *How I tested*.
+Ghi vào PR mục *How I tested* các lệnh trên kèm output thật. Ghi thêm số vCPU của VM lúc thử (`nproc`).
 
-## PR 4: README (branch `task1-readme`)
+Nếu VM có từ 2 vCPU trở lên thì `cpu_s` của lần chạy 4 thread phải gần gấp mấy lần `elapsed_s`. Đó là dấu hiệu các thread thật sự chạy song song. Nếu `cpu_s ≈ elapsed_s` ở mọi số thread thì kiểm lại: có thể các thread đang chạy lần lượt (ví dụ `join` ngay trong vòng lặp `create`).
 
-Làm khi Việc 2 và Việc 4 đã merge (cần lệnh chạy và `check.sh` thật). Thay phần *Build and run* trong `README.md`:
+### Lỗi hay gặp
 
-- Cách build: `make`, và lệnh tương đương `gcc -Wall -Wextra -O2 -pthread src/*.c -o scheduler`.
-- Cách chạy: `./scheduler <jobs.csv> <fifo|sjf|priority|aging> <workers>`, kèm một ví dụ output ngắn **chép từ lần chạy thật**.
-- Mô tả ba workload: mỗi cái dựng để làm lộ ra hiệu ứng gì (lấy từ mục 2.8).
-- Cách chạy `make test`, `scripts/check.sh`, `scripts/run_all.sh`.
-- Giữ bảng ai sở hữu file nào.
+| Triệu chứng | Nguyên nhân |
+|---|---|
+| Checksum đúng với 65/1 nhưng sai với 65/3 | Chia hàng sai, thiếu hoặc trùng phần dư |
+| Checksum lúc đúng lúc sai giữa các lần chạy | Các thread dùng chung một struct tham số |
+| `elapsed_s` không giảm khi tăng thread dù VM có 4 vCPU | `pthread_join` nằm trong vòng lặp tạo thread |
+| Warning `unused parameter` | Thiếu dùng `arg` hoặc thừa tham số; sửa code, không tắt cờ `-Wextra` |
 
-## Đoạn báo cáo (branch `task1-report`)
+## PR 2: đo máy B (branch `task1-may-b`)
 
-`docs/report/task1-input-and-workloads.md`, tiếng Anh, nửa tới một trang: định dạng CSV và các lỗi parser bắt được; vì sao chọn số liệu của ba workload, mỗi workload làm lộ ra hiệu ứng nào (cân bằng / convoy effect / starvation theo priority).
+Bắt đầu khi PR 1 của bạn và PR script của Hùng (`scripts/run_experiments.sh`) đều đã merge. Làm theo **mục "Đo" trong [`viec-2-trong-hung.md`](viec-2-trong-hung.md)**, chỉ khác:
 
-## Xong khi
+- thư mục là `results/may-b/` thay cho `results/may-a/`;
+- máy của bạn phải khác máy của Hùng (mục 2.7 của bản phân công). Trước khi đo, nhắn nhóm CPU và hệ điều hành của máy host để xác nhận;
+- `docs/predictions.md` phải đã merge trước PR này.
 
-- `make` dựng được không warning, từ PR 1 trở đi.
-- Mọi file trong `workloads/bad/` bị bắt, báo đúng số dòng, mã thoát 1.
-- Ba workload khớp từng số với mục 2.8.
-- README chạy theo được từ đầu trên một máy sạch.
+## Trước buổi demo
+
+Bạn là người trả lời chính câu *"nhóm chia việc thế nào"*. Phải giải thích được bằng lời, không nhìn code:
+
+- vì sao các thread **không cần mutex**: mỗi thread chỉ ghi các hàng của mình trong C, còn A và B chỉ được đọc;
+- vì sao bắt buộc `pthread_join` trước khi `main()` đọc đồng hồ kết thúc và tính checksum;
+- điều gì xảy ra với 65 hàng và 4 thread.
+
+Xong khi:
+
+- `make` không warning; checksum 65 đúng với 1–32 thread; checksum 1536 đúng với 1, 2, 4, 8 thread;
+- PR đo máy B đã merge, đủ 12 file trong `results/may-b/raw/` cùng `vm-config.md`.

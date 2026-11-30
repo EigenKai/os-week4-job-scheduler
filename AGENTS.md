@@ -9,11 +9,11 @@ These rules apply to every AI assistant a group member uses here: Claude Code, C
 
    ```bash
    git switch main && git pull
-   git switch -c task<N>-<short-topic>      # e.g. task2-worker-pool, task3-sjf-policy
+   git switch -c task<N>-<short-topic>      # e.g. task1-pthreads, task2-may-a
    ```
 
    `<N>` is the task number (1–5) from `docs/phan-cong-5-dau-viec.md`.
-3. **Commit only on that branch**, using conventional commit messages (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+3. **Commit only on that branch**, using conventional commit messages (`feat:`, `fix:`, `docs:`, `test:`, `chore:`, `data:` for real measurements).
 4. **Push the branch and open a pull request into `main`**, and request a review from **`EigenKai` (Tuấn Anh)**:
 
    ```bash
@@ -29,14 +29,15 @@ These rules apply to every AI assistant a group member uses here: Claude Code, C
 ```
 Task: <N> – <task name from docs/phan-cong-5-dau-viec.md>
 Files changed: <list>
-How I tested: <commands run and what they printed, e.g. `make` output, scheduler log, `scripts/check.sh` result>
+How I tested: <commands run and what they printed, e.g. `make` output, checksums, script output>
 Open questions: <anything Tuấn Anh needs to decide, or "none">
 ```
 
 ## Other rules
 
-- **Touch only the files your task owns** (see the table in `README.md`). If a change to another task's file is needed, say so in the PR instead of editing it. The one exception is Task 1's first PR, which creates stub versions of every `src/*.c` file and of `tests/test_scheduler.c` so that `make` and `make test` work from day one; each owner then replaces their own stub.
-- **Follow section 2 of `docs/phan-cong-5-dau-viec.md` exactly**: command line, `common.h` types and function signatures, the time model, tie-breaking rules, log and summary format, and the three workloads. To change any of it, open a PR that edits that document first.
-- **Never** force-push, rewrite history on `main`, delete branches that belong to others, or commit build outputs (`scheduler`, `scheduler_tsan`, `tests/test_scheduler`, `*.o`).
-- **Do not invent measurements.** Every number in `results/` and in the report must come from a real run of `./scheduler`.
-- Before opening the PR, `make clean && make` must build without warnings. Once `scripts/check.sh` exists, it must print no `FAIL`.
+- **Follow the handout `Lab4_CPU_Thread_Performance.pdf` and section 2 of `docs/phan-cong-5-dau-viec.md`.** Where they disagree, the handout wins.
+- **Do not change the provided parts of `matmul.c` or the `Makefile`**: input generation, `multiply_rows()`, `checksum()`, `parse_size()`, the timing code in `main()`, and the compiler flags. Only the body of `run_work()` and new worker functions and structs directly above it may change.
+- **Touch only the files your task owns** (table in section 3 of `docs/phan-cong-5-dau-viec.md`). If another task's file needs a change, say so in the PR instead of editing it.
+- **Do not invent or edit measurements.** Every number in `results/`, `docs/discussion.md` and the slides must come from a real run of `./matmul` on the recorded machine and VM configuration. Do not write `docs/predictions.md` from measured data.
+- **Never** force-push, rewrite history on `main`, delete branches that belong to others, or commit the `matmul` binary.
+- Before opening a PR that touches `matmul.c`, `make clean && make` must build without warnings, and `./matmul 65 4` must print `checksum=09284bcb8d0d3932`.

@@ -1,93 +1,101 @@
-# Việc 2 (Lưu Trọng Hùng): worker pool, đồng bộ, dispatcher, `main`
+# Việc 2 (Lưu Trọng Hùng): script đo, dựng VM, đo máy A
 
-Đọc trước: [`00-quy-trinh-git-va-pr.md`](00-quy-trinh-git-va-pr.md) (cách tạo branch và PR) và **toàn bộ mục 2.4** của [`../phan-cong-5-dau-viec.md`](../phan-cong-5-dau-viec.md). Mục 2.4 là bản thiết kế cho phần của bạn; file này chỉ chia thứ tự làm.
+Đọc trước: [`00-quy-trinh-git-va-pr.md`](00-quy-trinh-git-va-pr.md), mục 2 của [`../phan-cong-5-dau-viec.md`](../phan-cong-5-dau-viec.md), và mục 4–5 của đề (*Understanding the output*, *Experiments*).
 
-Đây là việc nặng điểm nhất (worker pool 20 + đồng bộ 15). File bạn sở hữu: `src/worker_pool.c`, `src/main.c`.
+File bạn sở hữu: `scripts/run_experiments.sh`, `results/may-a/`.
 
-**Bắt đầu khi:** PR 1 của Việc 1 (`common.h` + stub + Makefile) đã merge. Trong lúc chờ, đọc mục 2.4 và slide chương 6 (mutex, condition variable).
+Số đo chiếm 15 điểm, và đề chấm *"consistent workload, VM configuration and measurements"*. Phần của bạn quyết định số đo có đáng tin hay không.
 
-## PR 1: `main.c` (branch `task2-main`)
-
-```bash
-git switch main && git pull && git switch -c task2-main
-```
-
-`main(int argc, char **argv)`:
-
-1. `argc != 4` → in usage ra `stderr`: `usage: ./scheduler <jobs.csv> <fifo|sjf|priority|aging> <workers>`, trả 1.
-2. `parse_policy(argv[2], &policy)` khác 0 → báo policy lạ, trả 1.
-3. `workers` đọc bằng `strtol` kèm kiểm `endptr`; ngoài 1–64 (`MAX_WORKERS`) → báo lỗi, trả 1.
-4. `n = load_jobs(argv[1], jobs, MAX_JOBS)`; `n < 0` → trả 1 (parser đã in lỗi).
-5. `run_simulation(jobs, n, policy, n_workers, workers);`
-6. `print_summary(argv[1], policy, jobs, n, workers, n_workers);` rồi trả 0.
-
-`jobs` và `workers` khai báo `static` (mảng cỡ `MAX_JOBS`, `MAX_WORKERS`), tránh đặt mảng lớn trên stack.
-
-Kiểm: `./scheduler`, `./scheduler x.csv rr 2`, `./scheduler workloads/sample.csv fifo 0`, `... fifo 65`, `... fifo abc` đều in lỗi và `echo $?` ra 1. PR này nhỏ, mở sớm để nhóm có `main` thật.
-
-## PR 2: worker pool (branch `task2-worker-pool`)
-
-Toàn bộ trong `src/worker_pool.c`, theo đúng mục 2.4:
-
-1. **Biến dùng chung** (`static`): `queue_mutex` và `job_available` (khởi tạo bằng `PTHREAD_MUTEX_INITIALIZER` / `PTHREAD_COND_INITIALIZER`), `t0` (`struct timespec`), con trỏ `jobs`, `n_jobs`, `next_arrival`, `policy`.
-2. **`sim_now()`**: `clock_gettime(CLOCK_MONOTONIC, &now)`, tính số đơn vị kể từ `t0` (1 đơn vị = `TIME_UNIT_US` = 100 000 µs), **làm tròn tới số nguyên gần nhất** (cộng nửa đơn vị rồi chia nguyên).
-3. **`sleep_until_tick(tick)`**: lặp: đọc đồng hồ, tính còn bao lâu tới `t0 + tick × 0,1 s`; ≤ 0 thì thoát; còn lại thì `nanosleep` phần đó. Không dùng `usleep(runtime * 100000)` và không dùng `clock_nanosleep` (macOS không có). Mục 2.4 ý 2 giải thích vì sao.
-4. **`admit_arrivals(now)`** (`static`, gọi khi đang giữ khoá): `while (next_arrival < n_jobs && jobs[next_arrival].arrival_time <= now) ready_queue_push(&jobs[next_arrival++]);`. Mảng đã được parser sắp theo `(arrival_time, job_id)` nên thứ tự đúng sẵn.
-5. **`dispatcher_assign_job(worker, job, now)`** (gọi khi đang giữ khoá): đặt `status = JOB_RUNNING`, `start_time = now`, `finish_time = now + estimated_runtime`, `worker_id`; in đúng mẫu log của mục 2.6:
-
-   ```
-   [time=0] Worker 0 starts Job 1 seller=A runtime=8 priority=2
-   ```
-
-6. **`worker_loop(arg)`**: `arg` là `worker_t *` của chính worker. Chép khung ở mục 2.4 ý 5. Sau khi khoá lại lúc xong job: `status = JOB_DONE`, `busy_time += estimated_runtime`, in `[time=<finish>] Worker <id> finishes Job <id>`, rồi quay lên đầu vòng lặp (lần lặp sau gọi `admit_arrivals(now)` với `now = finish_time`).
-7. **`run_simulation(...)`**, chạy trên thread `main`, đóng vai submitter:
-   - Gán các biến dùng chung, `next_arrival = 0`, `workers[i].worker_id = i`, `busy_time = 0`.
-   - Lấy `t0` **trước** khi tạo thread. Tạo `n_workers` thread bằng `pthread_create`; kiểm mã trả về.
-   - Với mỗi giá trị `arrival_time` khác nhau theo thứ tự tăng: `sleep_until_tick(arrival)`, khoá, `admit_arrivals(arrival)`, `pthread_cond_broadcast(&job_available)`, mở khoá.
-   - Hết job: khoá, broadcast thêm một lần, mở khoá, rồi `pthread_join` mọi worker; kiểm mã trả về.
-
-Ba quy tắc không được phá:
-
-- **Không bao giờ ngủ khi đang giữ `queue_mutex`.** `sleep_until_tick(job->finish_time)` nằm sau `pthread_mutex_unlock`.
-- **Mỗi lần giữ khoá chỉ lấy `now` một lần** (mục 2.4 ý 3). Không gọi `sim_now()` lần thứ hai giữa `admit_arrivals`, `scheduler_get_next_job` và `dispatcher_assign_job`.
-- **`pthread_cond_wait` luôn nằm trong vòng `while`**, không phải `if`: thread có thể bị đánh thức mà hàng đợi vẫn rỗng.
-
-**Trong lúc Việc 3 và Việc 4 chưa merge:** ở máy mình, tạm thay stub `scheduler_get_next_job` bằng bản FIFO đơn giản và `print_summary` bằng bản in các dòng `JOB,...`, để chạy thử. **Không commit** hai file đó (chúng thuộc Việc 3 và 4); trước khi commit chạy `git status` và `git restore src/scheduler.c src/metrics.c`.
-
-## Tự kiểm trước khi mở PR 2
+## PR 1: script đo (branch `task2-run-script`, bắt đầu ngay)
 
 ```bash
-make clean && make
-./scheduler workloads/sample.csv fifo 2
+git switch main && git pull && git switch -c task2-run-script
 ```
 
-1. Năm dòng đầu log phải khớp log mẫu ở mục 8 của đề (số hiệu worker có thể khác). Thời điểm start → finish của Job 1…6 phải là `0→8, 1→3, 3→4, 4→10, 8→11, 10→20` (bảng ở mục 2.7).
-2. Chạy với 1, 2, 4 và **64** worker: không treo; worker thừa tự thoát.
-3. Một CSV chỉ có một job; một CSV có job đến muộn (`arrival_time = 30`): worker phải ngủ chờ, được đánh thức, chạy đúng `[time=30]`.
-4. Với mọi job: `start_time >= arrival_time`. Nếu thấy job bắt đầu trước khi đến thì có lỗi ở `now`.
-5. **ThreadSanitizer**, cho sample và cả ba workload:
+`scripts/run_experiments.sh`, chạy bằng bash, cách dùng:
+
+```bash
+scripts/run_experiments.sh <may-a|may-b> [N]     # N mặc định 1536
+```
+
+Script làm theo đúng thứ tự sau:
+
+1. `set -euo pipefail` (thiếu `pipefail` thì `./matmul` lỗi trong vòng lặp nối qua `tee` vẫn không làm script dừng), rồi `cd` về gốc repo (`cd "$(dirname "$0")/.."`).
+2. Kiểm tham số: tên máy chỉ được là `may-a`, `may-b`, hoặc `thu` (thư mục để chạy thử, `.gitignore` đã chặn); sai thì in cách dùng ra `stderr` và `exit 1`.
+3. `p=$(nproc)`. Nếu `p` không phải 1, 2 hoặc 4 thì báo lỗi và thoát: đề chỉ dùng ba mức này.
+4. `make` (đề cấm sửa `Makefile`, chỉ gọi nó).
+5. Nếu `results/<may>/raw/cpu${p}_thr1.txt` đã tồn tại thì **dừng**, không ghi đè. Muốn đo lại thì người đo tự xoá file cũ và ghi lý do (mục 2.8 của bản phân công).
+6. `mkdir -p "results/$may/raw"`, rồi lưu `lscpu` vào `results/<may>/raw/lscpu_cpu${p}.txt`.
+7. Với `t` lần lượt 1, 2, 4, 8, chạy đúng lệnh mẫu của đề:
 
    ```bash
-   gcc -fsanitize=thread -g -O1 -pthread src/*.c -o scheduler_tsan
-   ./scheduler_tsan workloads/workload_a.csv fifo 4
+   for r in 1 2 3; do ./matmul "$N" "$t"; done | tee "results/$may/raw/cpu${p}_thr${t}.txt"
    ```
 
-   Không được có dòng `WARNING: ThreadSanitizer`. Dán lệnh và kết quả vào *How I tested*. (Trên VM arm64 nếu TSan báo lỗi `unexpected memory mapping`, chạy `setarch $(uname -m) -R ./scheduler_tsan ...`.)
+8. Sau mỗi file, kiểm tra: đúng 21 dòng, và cả 3 dòng `checksum=` giống nhau. Sai thì báo lỗi và thoát với mã khác 0.
 
-Khi Việc 4 đã merge `scripts/check.sh` thì chạy nó; mọi dòng phải `PASS`. Lệch thì cùng Anh Tú tìm xem lỗi ở C hay ở Python.
+Không thêm vòng khởi động (warm-up), không bỏ lần chạy nào, không tự tính trung vị trong script. Trung vị là việc của Việc 3.
 
-## Đoạn báo cáo (branch `task2-report`)
+Thử khi Việc 1 chưa merge: chương trình gốc chỉ nhận 1 thread, nên script sẽ dừng ở `t = 2` với lỗi `Multi-threaded execution is not implemented yet.` Như vậy là đúng. Luôn thử bằng `scripts/run_experiments.sh thu`, không thử bằng `may-a` / `may-b`; `results/thu/` không bao giờ bị commit. Thử thêm: chạy lần hai khi `results/thu/raw/cpu<p>_thr1.txt` đã có thì script phải từ chối ghi đè. Ghi output thật vào *How I tested*.
 
-`docs/report/task2-worker-pool.md`, tiếng Anh, nửa tới một trang:
+## Dựng VM cho máy A
 
-- Critical section nằm ở đâu, `queue_mutex` bảo vệ những gì.
-- Vì sao worker rảnh ngủ bằng condition variable thay vì vòng lặp kiểm tra liên tục (busy-waiting).
-- Vì sao lệnh ngủ "chạy job" nằm ngoài khoá.
-- Scheduler, dispatcher, worker nằm ở hàm nào, tương ứng khái niệm nào của HĐH (bảng ở mục 4 của đề).
-- Một câu về chỗ khác đề: ngủ tới mốc tuyệt đối thay cho `usleep`, và `now` được truyền vào hai hàm.
+- Máy host của bạn phải cấp được **4 vCPU** cho VM. Không đủ thì báo nhóm ngay (mục 2.7 của bản phân công).
+- Nhắn nhóm CPU, số nhân và hệ điều hành của máy bạn. Long sẽ chọn máy B khác máy bạn.
+- Chỉ dùng **một VM duy nhất** trong suốt thí nghiệm. RAM để cố định (ví dụ 4 GB); chỉ được đổi số vCPU.
+- Đổi số vCPU: tắt hẳn VM (Shut down, không Suspend) → VirtualBox: *Settings → System → Processor*; VMware: *Settings → Processors & Memory* → bật lại → `nproc` và `lscpu` phải ra đúng số mới.
 
-## Xong khi
+## PR 2: đo máy A (branch `task2-may-a`)
 
-- Biên dịch không warning; TSan sạch cho cả ba workload.
-- Mọi cấu hình chạy hết, không treo; mã thoát đúng khi tham số sai.
-- `scripts/check.sh` PASS hết.
+Bắt đầu khi **cả hai** PR sau đã merge: `run_work()` của Long, và `docs/predictions.md` của Anh Tú. Đề bắt dự đoán trước khi đo.
+
+### Đo
+
+Làm ba lượt, lần lượt với VM 1, 2 rồi 4 vCPU:
+
+```bash
+# sau khi đổi vCPU và bật VM:
+nproc                                  # kiểm số vCPU
+cd ~/Projects/os-week4-job-scheduler
+git switch task2-may-a                 # lượt đầu: git switch main && git pull && git switch -c task2-may-a
+make clean && make
+./matmul 65 4 | grep checksum          # 09284bcb8d0d3932
+scripts/run_experiments.sh may-a
+```
+
+Trong lúc đo:
+
+- Đóng mọi ứng dụng không cần thiết trên máy host (trình duyệt, game, đồng bộ Drive) và trong VM. Để máy cắm sạc.
+- Không dùng máy trong lúc script chạy. Mỗi lượt mất dưới 1 phút với N = 1536.
+- Lượt 1 vCPU: nếu `elapsed_s` của 1 thread dưới khoảng 0,5 s thì **dừng**, báo nhóm để chốt N lớn hơn theo mục 2.3. Không tự đổi N.
+
+### `results/may-a/vm-config.md`
+
+Ghi bằng tay:
+
+- máy host: hãng và tên CPU, số nhân/luồng thật, RAM, hệ điều hành host;
+- phần mềm ảo hoá và phiên bản; bản Ubuntu trong VM; RAM của VM;
+- N đã dùng;
+- ngày giờ của từng lượt đo; những gì đã đóng trên máy host;
+- có đo lại cấu hình nào không, và vì sao.
+
+Output `lscpu` đã nằm trong `raw/lscpu_cpu<p>.txt`, không cần chép lại.
+
+### Commit
+
+```bash
+git add results/may-a/raw results/may-a/vm-config.md
+git commit -m "data: measurements on machine A (1, 2, 4 vCPUs)"
+```
+
+Kiểm tra trước khi mở PR: `ls results/may-a/raw` phải có đúng 12 file `cpu*_thr*.txt` cùng 3 file `lscpu_cpu*.txt`.
+
+## Trước buổi demo
+
+Bạn là người chuẩn bị VM để demo và trả lời chính câu *"nhóm đo thế nào"*. Phải giải thích được:
+
+- `nproc` (số vCPU Linux thấy) và tham số thread của chương trình là **hai đại lượng độc lập**;
+- vì sao chạy 3 lần và lấy trung vị;
+- vì sao phải giữ nguyên RAM, N và máy host khi chỉ muốn xem tác dụng của số vCPU.
+
+Xong khi PR script và PR đo máy A đã merge, đủ 12 file số đo và `vm-config.md`.
